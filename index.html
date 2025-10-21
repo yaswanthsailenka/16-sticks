@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>16 Sticks Game - Pixel Edition</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Press Start 2P', cursive;
+            image-rendering: pixelated;
+        }
+        /* Main container styled like a stone block */
+        .pixel-box {
+            background-color: rgba(105, 164, 206, 0.9); /* Semi-transparent Stone Gray */
+            border: 4px solid #3b6f8f; /* Darker Stone Border */
+            backdrop-filter: blur(2px);
+        }
+        /* Area for logs, styled like a grass block */
+        .grass-block {
+            background-color: #78B159; /* Grassy Green */
+            border: 4px solid #8B5A2B; /* Dirt Brown Border */
+            padding: 1rem;
+        }
+        .pixel-btn {
+            border-style: solid;
+            border-width: 4px;
+            border-left-color: #DFDFDF;
+            border-top-color: #DFDFDF;
+            border-right-color: #888888;
+            border-bottom-color: #888888;
+            transition: all 0.1s ease-in-out;
+            text-shadow: 2px 2px #00000040;
+        }
+        .pixel-btn:not(:disabled):active {
+            border-left-color: #888888;
+            border-top-color: #888888;
+            border-right-color: #DFDFDF;
+            border-bottom-color: #DFDFDF;
+            transform: translateY(2px);
+        }
+        .text-shadow {
+            /* A strong black shadow that acts as an outline for visibility */
+            text-shadow: 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center h-screen p-4">
+
+    <!-- BACKGROUND IMAGE: Replace the src with your image URL -->
+    <img src="https://i.pinimg.com/736x/9b/ea/49/9bea4925478af8c34f659075e6cb2f5d.jpg" class="absolute inset-0 w-full h-full object-cover -z-10" style="image-rendering: pixelated;" alt="Pixelated landscape background">
+
+    <div id="game-container" class="pixel-box p-6 sm:p-8 text-center w-full max-w-lg mx-4 rounded-lg">
+
+        <!-- Mode Select Screen -->
+        <div id="mode-select-screen">
+            <h1 class="text-4xl font-bold text-white text-shadow mb-4">16 LOGS</h1>
+            <p class="text-white text-shadow mb-8">SELECT GAME MODE</p>
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <button id="computer-mode-btn" class="pixel-btn w-full bg-gray-300 hover:bg-gray-200 text-black font-bold py-3 px-4">VS COMPUTER</button>
+                <button id="multiplayer-mode-btn" class="pixel-btn w-full bg-gray-300 hover:bg-gray-200 text-black font-bold py-3 px-4">MULTIPLAYER</button>
+            </div>
+        </div>
+
+        <!-- Start Screen (for computer mode) -->
+        <div id="start-screen" class="hidden">
+            <h1 class="text-4xl font-bold text-white text-shadow mb-4">VS COMPUTER</h1>
+            <p class="text-white text-shadow mb-8">WHO GOES FIRST?</p>
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <button id="player-first-btn" class="pixel-btn w-full bg-gray-300 hover:bg-gray-200 text-black font-bold py-3 px-4">YOU</button>
+                <button id="computer-first-btn" class="pixel-btn w-full bg-gray-300 hover:bg-gray-200 text-black font-bold py-3 px-4">COMPUTER</button>
+            </div>
+        </div>
+
+        <!-- Game Screen (Initially Hidden) -->
+        <div id="game-screen" class="hidden">
+            <h1 class="text-xl font-bold text-white text-shadow mb-4">LOGS: <span id="sticks-count" class="text-yellow-300">16</span></h1>
+            
+            <div id="sticks-container" class="grass-block my-6 grid grid-cols-8 gap-2 justify-center min-h-[124px] rounded-md">
+                <!-- Logs will be generated here by JavaScript -->
+            </div>
+
+            <div id="message-area" class="text-white text-shadow min-h-[50px] flex items-center justify-center text-sm sm:text-base mb-4 leading-tight"></div>
+
+            <div id="controls" class="grid grid-cols-3 gap-3 mb-6">
+                <button data-amount="1" class="player-btn pixel-btn bg-gray-300 hover:bg-gray-200 text-black font-bold py-3 rounded-none disabled:bg-gray-600 disabled:text-gray-400 disabled:cursor-not-allowed">TAKE 1</button>
+                <button data-amount="2" class="player-btn pixel-btn bg-gray-300 hover:bg-gray-200 text-black font-bold py-3 rounded-none disabled:bg-gray-600 disabled:text-gray-400 disabled:cursor-not-allowed">TAKE 2</button>
+                <button data-amount="3" class="player-btn pixel-btn bg-gray-300 hover:bg-gray-200 text-black font-bold py-3 rounded-none disabled:bg-gray-600 disabled:text-gray-400 disabled:cursor-not-allowed">TAKE 3</button>
+            </div>
+            
+            <button id="reset-button" class="w-full pixel-btn bg-green-500 hover:bg-green-400 text-white font-bold py-3 px-4 hidden">PLAY AGAIN</button>
+        </div>
+    </div>
+
+    <script>
+        // --- DOM Elements ---
+        const modeSelectScreen = document.getElementById('mode-select-screen');
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const computerModeBtn = document.getElementById('computer-mode-btn');
+        const multiplayerModeBtn = document.getElementById('multiplayer-mode-btn');
+        const playerFirstBtn = document.getElementById('player-first-btn');
+        const computerFirstBtn = document.getElementById('computer-first-btn');
+        const sticksContainer = document.getElementById('sticks-container');
+        const sticksCountSpan = document.getElementById('sticks-count');
+        const messageArea = document.getElementById('message-area');
+        const controlButtons = document.querySelectorAll('.player-btn');
+        const resetButton = document.getElementById('reset-button');
+
+        // --- Game State ---
+        let sticks = 16;
+        let isPlayerTurn = true;
+        let gameOver = false;
+        let gameMode = 'computer'; // 'computer' or 'multiplayer'
+        let currentPlayer = 1; // 1 or 2 for multiplayer
+
+        /**
+         * Renders the logs as SVG elements in the container
+         */
+        function renderSticks() {
+            sticksContainer.innerHTML = '';
+            for (let i = 0; i < sticks; i++) {
+                const stickSVG = `<svg class="w-full h-20" viewBox="0 0 24 40" xmlns="http://www.w3.org/2000/svg" style="image-rendering: pixelated;"><rect x="2" y="4" width="20" height="36" fill="#8B5A2B" /><path d="M 2 4 L 2 40 L 6 40 L 6 4 Z" fill="#6B4F35" /><ellipse cx="12" cy="4" rx="10" ry="4" fill="#D4AC87" stroke="#A07855" stroke-width="1.5" /><ellipse cx="12" cy="4" rx="7" ry="2.8" fill="none" stroke="#A07855" stroke-width="1" /><ellipse cx="12" cy="4" rx="4" ry="1.6" fill="none" stroke="#6B4F35" stroke-width="1" /></svg>`;
+                sticksContainer.innerHTML += stickSVG;
+            }
+            sticksCountSpan.textContent = sticks;
+        }
+
+        /**
+         * Updates button states based on remaining logs and whose turn it is
+         */
+        function updateButtons() {
+            let buttonsDisabled = gameOver;
+            if (gameMode === 'computer') {
+                buttonsDisabled = buttonsDisabled || !isPlayerTurn;
+            }
+            controlButtons.forEach(button => {
+                const amount = parseInt(button.dataset.amount);
+                button.disabled = buttonsDisabled || amount > sticks;
+            });
+        }
+
+        /**
+         * Starts the game, hiding the start screen and showing the game screen
+         */
+        function startGame(mode, firstPlayer) {
+            gameMode = mode;
+            startScreen.classList.add('hidden');
+            modeSelectScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            
+            sticks = 16;
+            gameOver = false;
+            resetButton.classList.add('hidden');
+            renderSticks();
+
+            if (gameMode === 'computer') {
+                isPlayerTurn = (firstPlayer === 'You');
+                if (isPlayerTurn) {
+                    messageArea.textContent = 'YOUR TURN. TAKE 1, 2, OR 3.';
+                } else {
+                    messageArea.textContent = 'COMPUTER IS THINKING...';
+                    setTimeout(computerMove, 1200);
+                }
+            } else { // Multiplayer
+                currentPlayer = 1;
+                messageArea.textContent = 'PLAYER 1\'S TURN.';
+            }
+            updateButtons();
+        }
+
+        /**
+         * Handles a move from either a human player or the computer
+         */
+        function playerMove(amount) {
+            if (gameOver || amount > sticks) return;
+            if (gameMode === 'computer' && !isPlayerTurn) return;
+
+            let playerIdentifier = (gameMode === 'computer') ? 'You' : `Player ${currentPlayer}`;
+            updateGameState(amount, playerIdentifier);
+
+            if (!gameOver) {
+                if (gameMode === 'computer') {
+                    isPlayerTurn = false;
+                    updateButtons();
+                    messageArea.textContent = 'COMPUTER IS THINKING...';
+                    setTimeout(computerMove, 1500);
+                } else {
+                    currentPlayer = (currentPlayer === 1) ? 2 : 1;
+                    messageArea.textContent = `PLAYER ${currentPlayer}'S TURN.`;
+                    updateButtons();
+                }
+            }
+        }
+
+        /**
+         * The computer's AI move
+         */
+        function computerMove() {
+            if (gameOver) return;
+            const remainder = sticks % 4;
+            let takeAmount;
+            if (sticks <= 3) {
+                takeAmount = sticks;
+            } else if (remainder === 1) {
+                takeAmount = Math.floor(Math.random() * 3) + 1;
+            } else if (remainder === 0) {
+                takeAmount = 3;
+            } else {
+                takeAmount = remainder - 1;
+            }
+            takeAmount = Math.min(takeAmount, sticks, 3);
+            if (takeAmount <= 0) takeAmount = 1;
+
+            updateGameState(takeAmount, 'Computer');
+
+            if (!gameOver) {
+                isPlayerTurn = true;
+                messageArea.textContent = 'YOUR TURN.';
+                updateButtons();
+            }
+        }
+
+        /**
+         * Core function to update the game state after a move
+         */
+        function updateGameState(amount, player) {
+            sticks -= amount;
+            renderSticks();
+            
+            if (sticks <= 0) {
+                gameOver = true;
+                if (gameMode === 'computer') {
+                    messageArea.textContent = (player === 'You') ? 'YOU TOOK THE LAST LOG. YOU LOSE!' : 'COMPUTER TOOK THE LAST LOG. YOU WIN!';
+                } else {
+                    const winner = (player === 'Player 1') ? 'PLAYER 2' : 'PLAYER 1';
+                    messageArea.textContent = `${player.toUpperCase()} TOOK THE LAST LOG. ${winner} WINS!`;
+                }
+                resetButton.classList.remove('hidden');
+            }
+            updateButtons();
+        }
+
+        /**
+         * Resets the game to the initial mode select screen
+         */
+        function resetGame() {
+            modeSelectScreen.classList.remove('hidden');
+            gameScreen.classList.add('hidden');
+            startScreen.classList.add('hidden');
+        }
+
+        // --- Event Listeners ---
+        computerModeBtn.addEventListener('click', () => {
+            modeSelectScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        });
+        multiplayerModeBtn.addEventListener('click', () => startGame('multiplayer'));
+        playerFirstBtn.addEventListener('click', () => startGame('computer', 'You'));
+        computerFirstBtn.addEventListener('click', () => startGame('computer', 'Computer'));
+        resetButton.addEventListener('click', resetGame);
+        controlButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const amount = parseInt(button.dataset.amount);
+                playerMove(amount);
+            });
+        });
+    </script>
+</body>
+</html>
